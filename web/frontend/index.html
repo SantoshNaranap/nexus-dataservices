@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Multi-Source Data Chat - MySQL & S3</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <div class="container">
+        <header class="header">
+            <div class="header-content">
+                <h1>💬 Multi-Source Data Chat</h1>
+                <p class="subtitle">Ask questions about your MySQL database and S3 buckets in natural language</p>
+            </div>
+            <div class="header-actions">
+                <button class="config-btn" onclick="toggleConfig()">⚙️ Data Sources Config</button>
+                <div class="status" id="status">
+                    <span class="status-indicator"></span>
+                    <span class="status-text">Connecting...</span>
+                </div>
+            </div>
+        </header>
+
+        <!-- Data Sources Configuration Panel -->
+        <div class="config-panel" id="configPanel" style="display: none;">
+            <h3>🗄️ MySQL Database Configuration</h3>
+            <form id="dbConfigForm">
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>Host</label>
+                        <input type="text" id="dbHost" placeholder="localhost" value="kaay-migration.cre2ksyiyonw.us-east-1.rds.amazonaws.com">
+                    </div>
+                    <div class="form-group">
+                        <label>Port</label>
+                        <input type="number" id="dbPort" placeholder="3306" value="3306">
+                    </div>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>Database</label>
+                        <input type="text" id="dbName" placeholder="database_name" value="generic_chat_bot">
+                    </div>
+                    <div class="form-group">
+                        <label>Username</label>
+                        <input type="text" id="dbUser" placeholder="username" value="austin.chat">
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label>Password</label>
+                    <input type="password" id="dbPassword" placeholder="password">
+                </div>
+            </form>
+
+            <hr style="margin: 24px 0; border: none; border-top: 1px solid var(--border-color);">
+
+            <h3>☁️ Amazon S3 Configuration</h3>
+            <form id="s3ConfigForm">
+                <div class="form-group">
+                    <label>AWS Access Key ID</label>
+                    <input type="text" id="awsAccessKey" placeholder="your_access_key_id">
+                </div>
+                <div class="form-group">
+                    <label>AWS Secret Access Key</label>
+                    <input type="password" id="awsSecretKey" placeholder="your_secret_access_key">
+                </div>
+                <div class="form-group">
+                    <label>AWS Region</label>
+                    <input type="text" id="awsRegion" placeholder="us-east-1" value="us-east-1">
+                </div>
+            </form>
+
+            <button type="button" onclick="saveConfig()" class="save-btn">💾 Save All Configurations</button>
+        </div>
+
+        <div class="main-content">
+            <!-- MCP Flow Visualization -->
+            <div class="mcp-panel" id="mcpPanel">
+                <div class="mcp-header">
+                    <h3>🔄 MCP Flow</h3>
+                    <span class="mcp-timer" id="responseTimer">0.0s</span>
+                </div>
+                <div class="mcp-flow" id="mcpFlow">
+                    <div class="mcp-info">
+                        <p><strong>Model Context Protocol (MCP)</strong> enables Claude to interact with multiple data sources through standardized tools.</p>
+                        <div class="mcp-diagram">
+                            <div class="mcp-step">
+                                <div class="step-icon">👤</div>
+                                <div class="step-label">Your Question</div>
+                            </div>
+                            <div class="arrow">→</div>
+                            <div class="mcp-step">
+                                <div class="step-icon">🤖</div>
+                                <div class="step-label">Claude AI</div>
+                            </div>
+                            <div class="arrow">→</div>
+                            <div class="mcp-step highlight">
+                                <div class="step-icon">🔧</div>
+                                <div class="step-label">MCP Servers</div>
+                            </div>
+                            <div class="arrow">→</div>
+                            <div class="mcp-step">
+                                <div class="step-icon">🗄️</div>
+                                <div class="step-label">MySQL DB</div>
+                            </div>
+                            <div class="arrow">&</div>
+                            <div class="mcp-step">
+                                <div class="step-icon">☁️</div>
+                                <div class="step-label">S3 Buckets</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="chat-container" id="chatContainer">
+                <div class="welcome-message">
+                    <div class="welcome-icon">💾</div>
+                    <h2>Welcome to Multi-Source Data Chat!</h2>
+                    <p>Ask me about your <strong>MySQL database</strong> and <strong>S3 buckets</strong>.</p>
+                    <div class="example-questions">
+                        <p class="examples-title">Try asking about MySQL:</p>
+                        <button class="example-btn" onclick="askQuestion('What tables are in the database?')">
+                            What tables are in the database?
+                        </button>
+                        <button class="example-btn" onclick="askQuestion('How many tenants are there?')">
+                            How many tenants are there?
+                        </button>
+                        <p class="examples-title" style="margin-top: 16px;">Try asking about S3:</p>
+                        <button class="example-btn" onclick="askQuestion('What S3 buckets do I have?')">
+                            What S3 buckets do I have?
+                        </button>
+                        <button class="example-btn" onclick="askQuestion('List files in my bucket')">
+                            List files in my bucket
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="input-container">
+                <form id="chatForm">
+                    <textarea
+                        id="userInput"
+                        placeholder="Ask a question about your database..."
+                        rows="1"
+                    ></textarea>
+                    <button type="submit" id="sendBtn" class="send-btn">
+                        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M22 2L11 13M22 2l-7 20-4-9-9-4 20-7z"/>
+                        </svg>
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <script src="script.js"></script>
+</body>
+</html>

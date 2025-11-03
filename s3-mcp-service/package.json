@@ -1,0 +1,19 @@
+{
+  "name": "s3-mcp-service",
+  "version": "1.0.0",
+  "description": "Standalone S3 MCP Service with REST API for bot training and data ingestion",
+  "type": "module",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node --watch server.js"
+  },
+  "keywords": ["mcp", "s3", "aws", "data-source", "bot-training"],
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.0.4",
+    "@aws-sdk/client-s3": "^3.515.0",
+    "express": "^4.18.2",
+    "cors": "^2.8.5",
+    "dotenv": "^16.3.1"
+  }
+}
